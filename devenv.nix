@@ -64,6 +64,18 @@ in {
 
       packages = with pkgs; [(google-cloud-sdk.withExtraComponents [pkgs.google-cloud-sdk.components.cloud-run-proxy]) opentofu skopeo];
 
+      services = {
+        postgres = {
+          enable = true;
+          listen_addresses = "127.0.0.1";
+          port = 5432;
+
+          initialDatabases = [
+            {name = "ar-at-localhost";}
+          ];
+        };
+      };
+
       tasks = {
         "aal:deploy-app".exec =
           #bash
