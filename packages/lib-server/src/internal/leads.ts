@@ -1,5 +1,21 @@
-import { getEnv, mkClientSrv, type ContentBody, type Lead } from "lib";
-import { object, pipe, integer, type InferOutput, transform, string } from "valibot";
+import {
+  findLeadsBodySchema,
+  getEnv,
+  mkClientSrv,
+  type ContentBody,
+  type Lead,
+  type OkResp,
+} from "lib";
+import {
+  object,
+  pipe,
+  integer,
+  type InferOutput,
+  transform,
+  string,
+  optional,
+  partial,
+} from "valibot";
 
 export const userParamSchema = object({
   user: pipe(string(), transform(Number), integer()),
@@ -14,10 +30,12 @@ export const syncPortfolioIntSrv = mkClientSrv({
   method: "POST",
 });
 
-export type FindLeadsParams = InferOutput<typeof userParamSchema>;
-export type FindLeadsArgs = [FindLeadsParams, never, never];
+export const findLeadsIntBodySchema = optional(partial(findLeadsBodySchema));
+export type FindLeadsIntBody = InferOutput<typeof findLeadsIntBodySchema>;
+export type FindLeadsIntArgs = [FindLeadsIntParams, never, FindLeadsIntBody];
+export type FindLeadsIntParams = InferOutput<typeof userParamSchema>;
 
-export const findLeadsIntSrv = mkClientSrv({
+export const findLeadsIntSrv = mkClientSrv<OkResp, FindLeadsIntArgs>({
   baseURL: getEnv("PUBLIC_SRV_INT_URL"),
   endpoint: "/internal/leads/find/:user",
   method: "POST",

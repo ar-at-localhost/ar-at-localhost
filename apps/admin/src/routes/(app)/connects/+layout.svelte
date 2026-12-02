@@ -1,13 +1,13 @@
 <script>
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { SquareArrowDownLeft, SquareArrowUpRight } from '@lucide/svelte';
+  import { LucideUserRoundSearch, SquareArrowDownLeft } from '@lucide/svelte';
   import { Button } from 'ui/svelte/button/index';
   import { Separator } from 'ui/svelte/separator/index';
   const { children } = $props();
 
   const inbound = $derived(page.route.id == '/(app)/connects/inbound');
-  const outbound = $derived(page.route.id == '/(app)/connects/outbound');
+  const leads = $derived(page.route.id == '/(app)/connects/leads');
 </script>
 
 <div class="w-full h-full flex flex-col overflow-hidden gap-1 relative top-0 left-0">
@@ -18,9 +18,9 @@
         In-bound
       </Button>
 
-      <Button variant="outline" disabled={outbound} onclick={() => goto('/connects/outbound')}>
-        <SquareArrowUpRight data-icon="inline-start" />
-        Outbound
+      <Button variant="outline" disabled={leads} onclick={() => goto('/connects/leads')}>
+        <LucideUserRoundSearch data-icon="inline-start" />
+        Leads
       </Button>
     </div>
   </div>

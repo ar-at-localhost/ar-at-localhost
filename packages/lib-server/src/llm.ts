@@ -1,9 +1,10 @@
 import { createGoogle } from "@ai-sdk/google";
 import { valibotSchema } from "@ai-sdk/valibot";
-import { APICallError, generateText, Output } from "ai";
+import { APICallError, generateText, Output, type ToolSet } from "ai";
 import { and, eq } from "drizzle-orm";
 import { pick } from "es-toolkit";
-import type { LLMConfigBody, LLMInput, UserInfo, UserKeysFlat } from "lib";
+import type { LLM_TOOLS, LLMConfigBody, LLMInput, UserInfo, UserKeysFlat } from "lib";
+import Mustache from "mustache";
 import { catchError, defer, from, lastValueFrom, map, of, switchMap, tap, throwError } from "rxjs";
 import type { GenericSchema } from "valibot";
 
@@ -38,6 +39,8 @@ export const getLlmConfigByLabel = async (db: DB, label: string, user?: number) 
     },
 
     with: {
+      tools: true,
+
       llmProviders: {
         orderBy: {
           priority: "asc",
@@ -47,6 +50,14 @@ export const getLlmConfigByLabel = async (db: DB, label: string, user?: number) 
           llms: {
             orderBy: {
               priority: "asc",
+            },
+
+            with: {
+              llm: {
+                with: {
+                  tools: true,
+                },
+              },
             },
           },
         },
@@ -111,7 +122,9 @@ export type LlmRunOptsProcessed = Pick<
 > & {
   systemPrompt?: string;
   prompt: string;
-  candidates: LLMConfigModel[];
+  candidates: (LLMConfigModel & {
+    tools: Partial<Record<LLM_TOOLS, unknown>>;
+  })[];
   candidate: number;
   keys: UserKeysFlat;
 
@@ -125,17 +138,46 @@ export type LlmRunOptsProcessed = Pick<
 
 export const toRunArgs = async (
   config: LLMConfig,
-  user?: UserInfo,
-  context?: Record<string, string>,
-  schema?: GenericSchema,
+  opts: {
+    user?: UserInfo;
+    context?: Record<string, string>;
+    promptArgs?: unknown;
+    schema?: GenericSchema;
+  },
 ): Promise<LlmRunOptsProcessed> => {
+  const { context, promptArgs, schema, user } = opts || {};
+
+  let prompt =
+    (await resolveInput(
+      config.inputs?.find((i) => i.rel === "prompt"),
+      user?.id,
+    )) || "";
+
+  if (promptArgs) {
+    prompt = Mustache.render(prompt, promptArgs);
+  }
+
   return {
     _processed: true,
     candidate: 0,
     output: schema,
 
     candidates: config.llmProviders
-      .flatMap((p, pidx) => p.llms.map((l) => ({ ...l, priority: p.priority + pidx + l.priority })))
+      .flatMap((p, pidx) =>
+        p.llms.map((l) => ({
+          ...l,
+          priority: p.priority + pidx + l.priority,
+          tools: config.tools
+            .filter((ct) => l.llm.tools.find((mt) => mt.id == ct.tool))
+            .reduce(
+              (tools, next) => {
+                tools[next.tool] = next.options;
+                return tools;
+              },
+              {} as Record<LLM_TOOLS, unknown>,
+            ),
+        })),
+      )
       .sort((a, b) => a.priority - b.priority),
 
     ...pick(config, [
@@ -152,33 +194,27 @@ export const toRunArgs = async (
       config.inputs?.find((i) => i.rel === "system_prompt"),
       user?.id,
     )!,
-    prompt: (
-      (await resolveInput(
-        config.inputs?.find((i) => i.rel === "prompt"),
-        user?.id,
-      )) || ""
-    )
-      .concat("\n")
-      .concat(
-        (
-          await Promise.all(
-            config.inputs
-              ?.filter((i) => i.rel === "context")
-              .map(
-                (i) =>
-                  resolveInput(
-                    {
-                      ...i,
-                      ...(i.kind === "text" ? { text: context?.[i.key] || "" } : undefined),
-                    },
-                    user?.id,
-                  ) || "",
-              ) || [],
-          )
+
+    prompt: prompt.concat("\n").concat(
+      (
+        await Promise.all(
+          config.inputs
+            ?.filter((i) => i.rel === "context")
+            .map(
+              (i) =>
+                resolveInput(
+                  {
+                    ...i,
+                    ...(i.kind === "text" ? { text: context?.[i.key] || "" } : undefined),
+                  },
+                  user?.id,
+                ) || "",
+            ) || [],
         )
-          .filter((i) => i)
-          .join("\n"),
-      ),
+      )
+        .filter((i) => i)
+        .join("\n"),
+    ),
   };
 };
 
@@ -200,10 +236,16 @@ const attempt$ = (args: LlmRunOptsProcessed) =>
     };
 
     let model = null;
+    const tools: ToolSet = {};
+
     if (llm.provider === "google") {
       model = createGoogle({
         apiKey: args.keys["Google AI"],
       });
+
+      if (llm.tools.google_search) {
+        tools.google_search = model.tools.googleSearch(llm.tools.google_search as any);
+      }
     }
 
     if (!model) {
@@ -218,6 +260,7 @@ const attempt$ = (args: LlmRunOptsProcessed) =>
         maxRetries: 2,
         providerOptions: providerOptions,
         output: args.output ? Output.object({ schema: valibotSchema(args.output) }) : undefined,
+        tools,
       }),
     );
   });

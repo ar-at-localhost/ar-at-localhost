@@ -1,7 +1,7 @@
 {ref, ...}: let
   project = ref.vars.project_id;
   location = ref.vars.region;
-  tasks = ["post-connect" "post-testimonial-request" "leads-sync-portfolio"];
+  tasks = ["post-connect" "post-testimonial-request" "leads-find" "leads-sync-angles" "leads-sync-portfolio"];
 
   genAttrs = names: f:
     builtins.listToAttrs (builtins.map (n: {
@@ -43,31 +43,45 @@ in {
       member = "serviceAccount:\${data.google_service_account.runtime.email}";
     });
 
-    google_cloud_scheduler_job.sync-portfolio-weekly = {
-      inherit project;
-      region = location;
-      name = "${project}-sync-portfolio-weekly";
-      schedule = "0 0 * * 1";
-      time_zone = "UTC";
-      attempt_deadline = "1800s";
-      depends_on = ["google_project_service.cloudscheduler"];
+    google_cloud_scheduler_job =
+      builtins.mapAttrs (name: {
+        hour,
+        path,
+      }: {
+        inherit project;
+        region = location;
+        name = "${project}-${name}";
+        schedule = "0 ${hour} * * 1";
+        time_zone = "UTC";
+        attempt_deadline = "1800s";
+        depends_on = ["google_project_service.cloudscheduler"];
 
-      retry_config = {
-        retry_count = 5;
-        min_backoff_duration = "10s";
-        max_backoff_duration = "300s";
-        max_doublings = 4;
-      };
+        retry_config = {
+          retry_count = 5;
+          min_backoff_duration = "10s";
+          max_backoff_duration = "300s";
+          max_doublings = 4;
+        };
 
-      http_target = {
-        http_method = "POST";
-        uri = "\${data.google_cloud_run_v2_service.srv-internal.uri}/leads/portfolio/schedule-syncs";
+        http_target = {
+          http_method = "POST";
+          uri = "\${data.google_cloud_run_v2_service.srv-internal.uri}${path}";
 
-        oidc_token = {
-          service_account_email = "\${data.google_service_account.services.email}";
-          audience = "\${data.google_cloud_run_v2_service.srv-internal.uri}";
+          oidc_token = {
+            service_account_email = "\${data.google_service_account.services.email}";
+            audience = "\${data.google_cloud_run_v2_service.srv-internal.uri}";
+          };
+        };
+      }) {
+        sync-portfolio-weekly = {
+          path = "/leads/portfolio/schedule-syncs";
+          hour = "0";
+        };
+
+        find-leads-weekly = {
+          path = "/leads/schedule-find";
+          hour = "1";
         };
       };
-    };
   };
 }

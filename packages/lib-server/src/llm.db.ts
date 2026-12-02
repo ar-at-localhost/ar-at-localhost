@@ -4,13 +4,14 @@ import {
   foreignKey,
   integer,
   jsonb,
+  pgEnum,
   pgTable,
   primaryKey,
   real,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import type { LLMInput } from "lib";
+import { llmTools, type LLMInput } from "lib";
 
 import { timestampsCols } from "./db.ts";
 import { usersTable } from "./user.db.ts";
@@ -34,6 +35,27 @@ export const llmTable = pgTable(
   },
   (t) => [primaryKey({ columns: [t.provider, t.id] })],
 );
+
+export const llmToolsEnum = pgEnum("llm_tools_enum", llmTools);
+
+export const llmToolTable = pgTable(
+  "llm_tools",
+  {
+    id: llmToolsEnum().notNull(),
+    provider: varchar({ length: 128 }).notNull(),
+    model: varchar({ length: 128 }).notNull(),
+    ...timestampsCols(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.id, t.provider, t.model] }),
+    foreignKey({
+      columns: [t.provider, t.model],
+      foreignColumns: [llmTable.provider, llmTable.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+export type LLMTool = InferSelectModel<typeof llmToolTable>;
 
 export const llmConfigTable = pgTable("llm_configs", {
   user_id: integer().references(() => usersTable.id, { onDelete: "cascade" }),
@@ -89,3 +111,17 @@ export const llmConfigModelTable = pgTable(
 );
 
 export type LLMConfigModel = InferSelectModel<typeof llmConfigModelTable>;
+
+export const llmConfigToolTable = pgTable(
+  "llm_config_tools",
+  {
+    config: uuid()
+      .notNull()
+      .references(() => llmConfigTable.uuid, { onDelete: "cascade" }),
+
+    tool: llmToolsEnum().notNull(),
+    options: jsonb().$type<Record<string, unknown>>().default({}),
+    enabled: boolean().notNull().default(true),
+  },
+  (t) => [primaryKey({ columns: [t.config, t.tool] })],
+);

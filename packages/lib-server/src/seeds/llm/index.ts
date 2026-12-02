@@ -1,6 +1,6 @@
-import { llmModelMap } from "lib";
+import { llmModelMap, type LLM_TOOLS } from "lib";
 
-import { llmProviderTable, llmTable } from "../../llm.db.ts";
+import { llmProviderTable, llmTable, llmToolTable } from "../../llm.db.ts";
 import { db } from "../../pg.ts";
 import { llmConfigs } from "./configs/index.ts";
 
@@ -31,6 +31,19 @@ export const llmSeeds = {
       .onConflictDoNothing({
         target: [llmTable.provider, llmTable.id],
       });
+  },
+
+  llmTools: async () => {
+    await db
+      .insert(llmToolTable)
+      .values(
+        llmModelMap.google.map((m) => ({
+          id: "google_search" as LLM_TOOLS,
+          provider: "google",
+          model: m,
+        })),
+      )
+      .onConflictDoNothing();
   },
   ...llmConfigs,
 };

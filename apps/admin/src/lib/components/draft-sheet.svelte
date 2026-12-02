@@ -4,7 +4,7 @@
   import Draft from "./draft.svelte";
   import { Button } from "ui/svelte/button/index";
   import type { DraftProps } from "./draft";
-  import DocAlt from "../../routes/(app)/connects/outbound/doc-alt.svelte";
+  import DocAlt from "../../routes/(app)/connects/leads/doc-alt.svelte";
 
   const props: DraftProps = $props();
   let open = $state(false)
