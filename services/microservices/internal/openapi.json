@@ -182,8 +182,79 @@
         }
       }
     },
+    "/leads/angles/sync/{user}": {
+      "post": {
+        "parameters": [
+          { "schema": { "type": "integer" }, "in": "path", "name": "user", "required": true }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string" } },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [400] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Bad Request"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [500] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Internal Server Error"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/leads/find/{user}": {
       "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": { "type": "string", "format": "date" },
+                  "search": { "type": "string" },
+                  "count": { "type": "integer", "minimum": 5, "maximum": 50 }
+                },
+                "required": ["date", "search", "count"]
+              }
+            }
+          }
+        },
         "parameters": [
           { "schema": { "type": "integer" }, "in": "path", "name": "user", "required": true }
         ],
@@ -321,7 +392,6 @@
                       },
                       "minItems": 1
                     },
-                    "snooze_until": { "type": "string", "format": "date-time", "nullable": true },
                     "status": {
                       "enum": [
                         "new",
@@ -380,6 +450,58 @@
                     "statusCode": { "enum": [429] },
                     "code": { "type": "string" },
                     "error": { "enum": ["Too Many Requests"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [500] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Internal Server Error"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leads/schedule-find": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string" } },
+                  "required": ["message"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [400] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Bad Request"] },
                     "message": { "type": "string" }
                   },
                   "required": ["statusCode", "error", "message"]

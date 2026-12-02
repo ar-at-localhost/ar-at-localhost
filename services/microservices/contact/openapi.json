@@ -858,6 +858,22 @@
     },
     "/leads/find": {
       "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": { "type": "string", "format": "date" },
+                  "search": { "type": "string" },
+                  "count": { "type": "integer", "minimum": 5, "maximum": 50 }
+                },
+                "required": ["date", "search", "count"]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Default Response",
@@ -989,7 +1005,6 @@
                       },
                       "minItems": 1
                     },
-                    "snooze_until": { "type": "string", "format": "date-time", "nullable": true },
                     "status": {
                       "enum": [
                         "new",
@@ -1126,7 +1141,6 @@
                     },
                     "minItems": 1
                   },
-                  "snooze_until": { "type": "string", "format": "date-time", "nullable": true },
                   "status": {
                     "enum": [
                       "new",
@@ -1212,7 +1226,6 @@
                       },
                       "minItems": 1
                     },
-                    "snooze_until": { "type": "string", "format": "date-time", "nullable": true },
                     "status": {
                       "enum": [
                         "new",
@@ -1420,11 +1433,6 @@
                             },
                             "minItems": 1
                           },
-                          "snooze_until": {
-                            "type": "string",
-                            "format": "date-time",
-                            "nullable": true
-                          },
                           "status": {
                             "enum": [
                               "new",
@@ -1457,6 +1465,195 @@
                           "status",
                           "user_id"
                         ]
+                      }
+                    }
+                  },
+                  "required": ["offset", "total", "page", "limit", "items"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [400] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Bad Request"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [500] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Internal Server Error"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/leads/angles": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+                  "score": { "type": "integer", "minimum": 0, "maximum": 10 }
+                },
+                "required": ["name", "score"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+                    "score": { "type": "integer", "minimum": 0, "maximum": 10 },
+                    "created_at": { "type": "string", "format": "date-time" },
+                    "updated_at": { "type": "string", "format": "date-time" },
+                    "deleted_at": { "type": "string", "format": "date-time", "nullable": true }
+                  },
+                  "required": ["name", "score", "created_at", "updated_at"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [400] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Bad Request"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [429] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Too Many Requests"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": { "enum": [500] },
+                    "code": { "type": "string" },
+                    "error": { "enum": ["Internal Server Error"] },
+                    "message": { "type": "string" }
+                  },
+                  "required": ["statusCode", "error", "message"]
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "schema": { "type": "string", "default": "1" },
+            "in": "query",
+            "name": "page",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "default": "10" },
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "schema": { "type": "string", "nullable": true },
+            "in": "query",
+            "name": "search",
+            "required": false
+          },
+          {
+            "schema": { "type": "integer", "minimum": 0, "maximum": 10 },
+            "in": "query",
+            "name": "score",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "offset": { "type": "number" },
+                    "total": { "type": "number" },
+                    "page": { "type": "number" },
+                    "limit": { "type": "number" },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+                          "score": { "type": "integer", "minimum": 0, "maximum": 10 },
+                          "created_at": { "type": "string", "format": "date-time" },
+                          "updated_at": { "type": "string", "format": "date-time" },
+                          "deleted_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          }
+                        },
+                        "required": ["name", "score", "created_at", "updated_at"]
                       }
                     }
                   },
