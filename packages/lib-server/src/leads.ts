@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { desc, eq } from "drizzle-orm";
 import {
   createLeadAngleSchema,
   createLeadSchema,
@@ -26,7 +27,14 @@ export const getSyncAnglesLLM = async (db: DB, user: UserInfo) =>
       "Github Snapshot": JSON.stringify(await fetchGithubSnapshot(user)),
       "Past Angles":
         "```json\n" +
-        JSON.stringify(await db.select().from(leadAngleTable).limit(10)) +
+        JSON.stringify(
+          await db
+            .select()
+            .from(leadAngleTable)
+            .where(eq(leadAngleTable.user_id, user.id))
+            .orderBy(desc(leadAngleTable.score), desc(leadAngleTable.updated_at))
+            .limit(10),
+        ) +
         "\n```json",
     },
 
