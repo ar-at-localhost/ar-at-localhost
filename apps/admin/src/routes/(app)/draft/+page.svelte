@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { user } from '#lib/auth.svelte.ts';
-  import DocAlt from '../connects/outbound/doc-alt.svelte';
+  import DocAlt from '../connects/leads/doc-alt.svelte';
   const data = $derived(user.profile);
 
   let draft = $state('');

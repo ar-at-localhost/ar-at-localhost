@@ -2,7 +2,9 @@ import {
   array,
   decimal,
   domain,
-  isoTimestamp,
+  integer,
+  isoDate,
+  maxLength,
   maxValue,
   minLength,
   minValue,
@@ -29,8 +31,10 @@ import {
   recordSchema,
   required,
   requiredStr,
+  timestamps,
   tNum,
   tooHigh,
+  tooLong,
   tooLow,
   tStr,
   type OkResp,
@@ -92,10 +96,62 @@ export const setLeadsSysPromptSrv = mkClientSrv<OkResp, PromptArgs>({
   endpoint: "/contact/leads/prompt/sys",
 });
 
-/**
+/*
  * Leads
  * ----------------------------------------
  */
+
+/*
+ * Create Search angles
+ */
+export const createLeadAngleSchema = object({
+  name: pipe(
+    string(tStr("Angle")),
+    minLength(1, "Required!"),
+    maxLength(256, tooLong("Angle", 256)),
+  ),
+
+  score: pipe(number(tNum("Score")), integer(), minValue(0, "Too low!"), maxValue(10, "Too high!")),
+});
+
+export const leadAngleSchema = object({
+  ...createLeadAngleSchema.entries,
+  ...timestamps.entries,
+});
+
+export type LeadAngle = InferOutput<typeof leadAngleSchema>;
+
+export type CreateLeadAngleBody = InferOutput<typeof createLeadAngleSchema>;
+export type CreateLeadArgs = [never, never, CreateLeadAngleBody];
+
+export const createLeadAngleSrv = mkClientSrv<LeadAngle, CreateLeadArgs>({
+  method: "POST",
+  endpoint: "/contact/leads/angles",
+});
+
+/*
+ * Get search angles
+ */
+export const getLeadAnglesQuerySchema = object({
+  ...paginationSearchSchema.entries,
+  ...partial(pick(leadAngleSchema, ["score"])).entries,
+});
+
+export const getLeadAnglesRespSchema = paginatedRespSchema(leadAngleSchema);
+export type GetLeadAnglesResp = InferOutput<typeof getLeadAnglesRespSchema>;
+
+export type GetLeadAnglesQuery = InferOutput<typeof getLeadAnglesQuerySchema>;
+export type GetLeadAnglesArgs = [never, GetLeadAnglesQuery, never];
+
+export const getLeadAnglesSrv = mkClientSrv<GetLeadAnglesResp, GetLeadAnglesArgs>({
+  method: "GET",
+  endpoint: "/contact/leads/angles",
+});
+
+/*
+ * Create lead
+ */
+
 export const leadConcernSchema = string("Concern must be text!");
 
 export const leadEvidenceSchema = object({
@@ -131,7 +187,6 @@ export const createLeadSchema = object({
   notes: nullish(string(tStr("Notes"))),
   reject_reason: nullish(string(tStr("Rejection reason"))),
   signals: pipe(array(leadSignalSchema), minLength(1, "At-least 1 signal must be provided!")),
-  snooze_until: nullish(pipe(string(), isoTimestamp())),
   status: pipe(picklist(leadStatuses, "Invalid status!")),
   url: nullish(pipe(string("Invalid URL!"), url("Invalid URL!"))),
 });
@@ -187,10 +242,28 @@ export const syncPortfolioSrv = mkClientSrv<File, [never, never, never]>({
   transformer: fileTransformer,
 });
 
+export const syncLeadAnglesSrv = mkClientSrv<File, [never, never, never]>({
+  method: "POST",
+  endpoint: "/contact/leads/leads-sync-angles",
+});
+
 /*
  * Find leads
  */
-export const findLeadsSrv = mkClientSrv<File, [never, never, never]>({
+export const findLeadsBodySchema = object({
+  date: pipe(string("Invalid date!"), isoDate("Invalid date!")),
+  search: string("Invalid search angle!"),
+  count: pipe(
+    number("Invalid count!"),
+    integer("Invalid count!"),
+    minValue(5, "Min value: 5!"),
+    maxValue(50, "Max value: 50!"),
+  ),
+});
+
+export type FindLeadsBody = InferOutput<typeof findLeadsBodySchema>;
+
+export const findLeadsSrv = mkClientSrv<File, [never, never, FindLeadsBody]>({
   method: "POST",
   endpoint: "/contact/leads/find",
 });

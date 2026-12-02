@@ -2,13 +2,20 @@ import { type InferInsertModel } from "drizzle-orm";
 import { omit } from "es-toolkit";
 import { concatMap, from, lastValueFrom, of, switchMap } from "rxjs";
 
-import { llmConfigModelTable, llmConfigProviderTable, llmConfigTable } from "../../../llm.db.ts";
+import {
+  llmConfigModelTable,
+  llmConfigProviderTable,
+  llmConfigTable,
+  llmConfigToolTable,
+} from "../../../llm.db.ts";
 import { db, type DB } from "../../../pg.ts";
 
 export type LLMConfigSeed = InferInsertModel<typeof llmConfigTable> & {
   llmProviders?: (InferInsertModel<typeof llmConfigProviderTable> & {
     llms?: InferInsertModel<typeof llmConfigModelTable>[];
   })[];
+
+  llmTools?: Omit<InferInsertModel<typeof llmConfigToolTable>, "config">[];
 };
 
 export const createConfig = async (config: LLMConfigSeed, dbConnection?: DB) => {
@@ -19,6 +26,12 @@ export const createConfig = async (config: LLMConfigSeed, dbConnection?: DB) => 
       .insert(llmConfigTable)
       .values(omit(config, ["llmProviders"]))
       .returning();
+
+    if (config.llmTools) {
+      await tx
+        .insert(llmConfigToolTable)
+        .values(config.llmTools?.map((i) => ({ ...i, config: cfg.uuid })));
+    }
 
     if (config.llmProviders?.length) {
       await lastValueFrom(
@@ -54,11 +67,22 @@ export const createConfig = async (config: LLMConfigSeed, dbConnection?: DB) => 
       },
 
       with: {
+        tools: true,
+
         llmProviders: {
           orderBy: { priority: "asc" },
+
           with: {
             llms: {
               orderBy: { priority: "asc" },
+
+              with: {
+                llm: {
+                  with: {
+                    tools: true,
+                  },
+                },
+              },
             },
           },
         },

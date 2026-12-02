@@ -15,6 +15,7 @@ import {
   isoTimestamp,
   nullish,
   minLength,
+  uuid as uuidSchema,
 } from "valibot";
 
 export const required = (kind: string) => `${kind} is required!`;
@@ -32,6 +33,7 @@ export const isValibot = (schema: unknown): schema is GenericSchema =>
   !!schema && typeof schema == "object" && (schema as any).kind === "schema";
 
 export const id = pipe(number("ID must be a number!"), integer("ID must be an integer!"));
+export const uuid = pipe(string("Invalid UUID!"), uuidSchema("Invalid uuid!"));
 
 export const timestamps = object({
   created_at: pipe(string(), isoTimestamp()),
@@ -43,6 +45,11 @@ export type Timestamps = InferOutput<typeof timestamps>;
 
 export const recordSchema = object({
   id,
+  ...timestamps.entries,
+});
+
+export const uuidRecordSchema = object({
+  uuid,
   ...timestamps.entries,
 });
 

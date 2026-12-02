@@ -1,11 +1,16 @@
 import { mkMutationSv, mkQuerySv } from "./fetch.svelte";
 import {
+  createLeadAngleSrv,
   createLeadSrv,
   findLeadsSrv,
+  getLeadAnglesSrv,
   getLeadsSrv,
   jdToLeadSrv,
   syncPortfolioSrv,
 } from "./leads.ts";
+
+export const createAngleMutationSv = mkMutationSv(createLeadAngleSrv);
+export const getAnglesQuerySv = mkQuerySv(getLeadAnglesSrv);
 
 export const getLeadsQuerySv = mkQuerySv(getLeadsSrv);
 export const findLeadsMutationSv = mkMutationSv(findLeadsSrv);

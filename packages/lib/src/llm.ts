@@ -65,6 +65,19 @@ export const llmModelMap: Record<LLM_PROVIDER, LLM_MODELS[]> = {
   openai: [],
 };
 
+export type LLM_TOOLS = "google_search";
+export const llmTools = ["google_search"] as const;
+export const llmToolSet = new Set<LLM_TOOLS>(llmTools);
+
+export const llmToolMap: Record<
+  LLM_TOOLS,
+  { providers?: LLM_PROVIDER | LLM_PROVIDER[] | "*"; models?: LLM_MODELS | LLM_MODELS[] | "*" }
+> = {
+  google_search: {
+    providers: "google",
+  },
+};
+
 export type LLMInput = (
   | {
       rel: "system_prompt" | "prompt";

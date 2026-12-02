@@ -4,13 +4,15 @@ import fp from "fastify-plugin";
 import pg from "pg";
 
 import { connectsTable } from "./connect.db.ts";
-import { leadsTable } from "./lead.db.ts";
+import { leadAngleTable, leadTable } from "./lead.db.ts";
 import {
   llmConfigModelTable,
   llmConfigProviderTable,
   llmConfigTable,
+  llmConfigToolTable,
   llmProviderTable,
   llmTable,
+  llmToolTable,
 } from "./llm.db.ts";
 import { testimonialRequestsTable } from "./testimonial-request.ts";
 import { testimonialsTable } from "./testimonial.ts";
@@ -23,17 +25,20 @@ const pool = new pg.Pool({
 const relations = defineRelations(
   {
     connectsTable,
-    leadsTable,
-    testimonialsTable,
-    testimonialRequestsTable,
-    llmTable,
+    leadAngleTable,
+    leadTable,
     llmConfigTable,
     llmConfigProviderTable,
     llmConfigModelTable,
+    llmConfigToolTable,
     llmProviderTable,
+    llmTable,
+    llmToolTable,
     usersTable,
     userHandlesTable,
     userKeysTable,
+    testimonialsTable,
+    testimonialRequestsTable,
   },
   (r) => ({
     usersTable: {
@@ -41,9 +46,13 @@ const relations = defineRelations(
         from: r.usersTable.id,
         to: r.userHandlesTable.user_id,
       }),
-      leads: r.many.leadsTable({
+      leadAngles: r.many.leadAngleTable({
         from: r.usersTable.id,
-        to: r.leadsTable.user_id,
+        to: r.leadAngleTable.user_id,
+      }),
+      leads: r.many.leadTable({
+        from: r.usersTable.id,
+        to: r.leadTable.user_id,
       }),
       llmConfigs: r.many.llmConfigTable({
         from: r.usersTable.id,
@@ -60,6 +69,19 @@ const relations = defineRelations(
         from: r.llmConfigTable.uuid,
         to: r.llmConfigProviderTable.config,
       }),
+
+      tools: r.many.llmConfigToolTable({
+        from: r.llmConfigTable.uuid,
+        to: r.llmConfigToolTable.config,
+      }),
+    },
+
+    llmConfigModelTable: {
+      llm: r.one.llmTable({
+        from: [r.llmConfigModelTable.provider, r.llmConfigModelTable.model],
+        to: [r.llmTable.provider, r.llmTable.id],
+        optional: false,
+      }),
     },
 
     llmConfigProviderTable: {
@@ -75,11 +97,24 @@ const relations = defineRelations(
       }),
     },
 
-    llmConfigModelTable: {
-      llm: r.one.llmTable({
-        from: [r.llmConfigModelTable.provider, r.llmConfigModelTable.model],
-        to: [r.llmTable.provider, r.llmTable.id],
+    llmConfigToolTable: {
+      llmConfig: r.one.llmConfigTable({
+        from: r.llmConfigToolTable.config,
+        to: r.llmConfigTable.uuid,
         optional: false,
+      }),
+
+      llmTool: r.one.llmConfigTable({
+        from: [r.llmConfigToolTable.config],
+        to: [r.llmConfigTable.uuid],
+        optional: false,
+      }),
+    },
+
+    llmTable: {
+      tools: r.many.llmToolTable({
+        from: [r.llmTable.provider, r.llmTable.id],
+        to: [r.llmToolTable.provider, r.llmToolTable.model],
       }),
     },
   }),

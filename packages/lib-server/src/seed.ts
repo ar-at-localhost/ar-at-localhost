@@ -14,7 +14,7 @@ import { concatMap, from, lastValueFrom } from "rxjs";
 
 import { connectsTable } from "./connect.db.ts";
 import { isProduction } from "./env.ts";
-import { leadsTable } from "./lead.db.ts";
+import { leadAngleTable, leadTable } from "./lead.db.ts";
 import { db } from "./pg.ts";
 import { seeds } from "./seeds/index.ts";
 import { testimonialRequestsTable } from "./testimonial-request.ts";
@@ -25,7 +25,7 @@ const main = async () => {
   if (!isProduction()) {
     await reset(db, {
       connectsTable,
-      leadsTable,
+      leadTable,
       testimonialRequestsTable: testimonialRequestsTable,
       testimonialsTable: testimonialsTable,
       usersTable,
@@ -120,11 +120,22 @@ const main = async () => {
   }
 
   if (user_id && !isProduction()) {
-    await db.insert(leadsTable).values(
+    await db.insert(leadAngleTable).values(
+      Array.from(
+        { length: 10 },
+        () =>
+          ({
+            name: randText({ maxCharCount: 256 }),
+            score: randNumber({ min: 1, max: 10 }),
+            user_id,
+          }) satisfies typeof leadAngleTable.$inferInsert,
+      ),
+    );
+
+    await db.insert(leadTable).values(
       Array.from({ length: 10 }, (_, i) => {
         const now = new Date();
         return {
-          id: i + 1,
           user_id,
           angle: randText({ maxCharCount: 32 }),
           concerns: rand([[], ["Budget unclear"]]),
@@ -139,7 +150,7 @@ const main = async () => {
           signals: rand([[{ type: "Hiring", summary: "Hiring a backend developer" }]]),
           status: rand(leadStatuses),
           url: randUrl(),
-        } satisfies typeof leadsTable.$inferInsert;
+        } satisfies typeof leadTable.$inferInsert;
       }),
     );
   }

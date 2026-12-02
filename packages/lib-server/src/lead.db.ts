@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -17,7 +18,7 @@ import { usersTable } from "./user.db.ts";
 export const leadStatusSet: Set<LeadStatus> = new Set(leadStatuses);
 export const leadStatusEnum = pgEnum("lead_status", leadStatuses);
 
-export const leadsTable = pgTable(
+export const leadTable = pgTable(
   "leads",
   {
     id: integer().primaryKey().generatedByDefaultAsIdentity(),
@@ -44,7 +45,7 @@ export const leadsTable = pgTable(
     snooze_until: timestampCol(),
     notes: text(),
 
-    last_seen_at: timestampCol().notNull(),
+    last_seen_at: timestampCol().notNull().defaultNow(),
     ...timestampsCols(),
   },
   (t) => [
@@ -52,3 +53,16 @@ export const leadsTable = pgTable(
     index("lead_user_status").on(t.user_id, t.status),
   ],
 );
+
+export const leadAngleTable = pgTable("lead_angles", {
+  name: varchar({ length: 256 }).primaryKey(),
+  score: smallint(),
+  enabled: boolean().notNull().default(true),
+  ...timestampsCols(),
+
+  user_id: integer()
+    .notNull()
+    .references(() => usersTable.id, {
+      onDelete: "cascade",
+    }),
+});

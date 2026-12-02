@@ -11,13 +11,22 @@ import {
   createLeadSchema,
   leadSchema,
   type CreateLeadBody,
+  findLeadsBodySchema,
+  FindLeadsBody,
+  createLeadAngleSchema,
+  leadAngleSchema,
+  CreateLeadAngleBody,
+  getLeadAnglesQuerySchema,
+  getLeadAnglesRespSchema,
+  GetLeadAnglesQuery,
 } from "lib";
 import {
   badReqErrorSchema,
   db,
   findLeadsIntSrv,
   jdToLeadIntSrv,
-  leadsTable,
+  leadAngleTable,
+  leadTable,
   okSchema,
   syncPortfolioIntSrv,
   type TooManyRequestsAPIError,
@@ -86,6 +95,8 @@ export const leadsRest: FastifyPluginAsync = async (app) => {
     },
 
     schema: {
+      body: findLeadsBodySchema,
+
       response: {
         200: okSchema,
         400: badReqErrorSchema,
@@ -99,10 +110,12 @@ export const leadsRest: FastifyPluginAsync = async (app) => {
           params: {
             user: req.userId!,
           },
+
+          body: req.body as FindLeadsBody,
         });
 
         rep.status(200).send({
-          message: "Portfolio has been updated successfully!",
+          message: "Lead finder ran successfully!",
         });
       } catch (err) {
         const e = err as TooManyRequestsAPIError;
@@ -202,7 +215,7 @@ export const leadsRest: FastifyPluginAsync = async (app) => {
       const body = req.body as CreateLeadBody;
 
       const [result] = await db
-        .insert(leadsTable)
+        .insert(leadTable)
         .values({
           ...body,
           last_seen_at: new Date(),
@@ -249,15 +262,15 @@ export const leadsRest: FastifyPluginAsync = async (app) => {
       const query = paginationQueryTransform(req.query as GetLeadsQuery);
       const search = query.search ? `%${query.search}` : undefined;
       const sqlWhere = and(
-        eq(leadsTable.user_id, req.userId!),
-        query.status ? eq(leadsTable.status, query.status) : undefined,
-        query.fit_score ? gte(leadsTable.fit_score, query.fit_score) : undefined,
+        eq(leadTable.user_id, req.userId!),
+        query.status ? eq(leadTable.status, query.status) : undefined,
+        query.fit_score ? gte(leadTable.fit_score, query.fit_score) : undefined,
         search
           ? or(
-              ilike(leadsTable.company, search),
-              ilike(leadsTable.contact_role, search),
-              ilike(leadsTable.domain, search),
-              ilike(leadsTable.notes, search),
+              ilike(leadTable.company, search),
+              ilike(leadTable.contact_role, search),
+              ilike(leadTable.domain, search),
+              ilike(leadTable.notes, search),
             )
           : undefined,
       );
@@ -265,13 +278,118 @@ export const leadsRest: FastifyPluginAsync = async (app) => {
       const [items, [{ total }]] = await Promise.all([
         db
           .select()
-          .from(leadsTable)
+          .from(leadTable)
           .where(sqlWhere)
-          .orderBy(desc(leadsTable.updated_at), desc(leadsTable.id))
+          .orderBy(desc(leadTable.updated_at), desc(leadTable.id))
           .limit(query.limit)
           .offset(query.offset)
           .then((items) => JSON.parse(JSON.stringify(items))),
-        db.select({ total: count() }).from(leadsTable).where(sqlWhere),
+        db.select({ total: count() }).from(leadTable).where(sqlWhere),
+      ]);
+
+      rep.status(200).send({
+        offset: query.offset,
+        page: query.page,
+        limit: query.limit,
+        items,
+        total,
+      });
+    },
+  );
+
+  /*
+   * Creates a new lead search angle
+   */
+  app.post("/angles", {
+    config: {
+      auth: {
+        strategies: "jwt",
+        permissions: {
+          roles: ["admin"],
+        },
+        opts: {
+          jwt: {
+            aud: "auth",
+          },
+        },
+      },
+    },
+
+    schema: {
+      body: createLeadAngleSchema,
+
+      response: {
+        200: leadAngleSchema,
+        400: badReqErrorSchema,
+        429: tooManyRequestsErrorSchema,
+      },
+    },
+
+    handler: async (req, rep) => {
+      const user: UserInfo = (await req.getUser?.())!;
+      const body = req.body as CreateLeadAngleBody;
+
+      const [result] = await db
+        .insert(leadAngleTable)
+        .values({
+          ...body,
+          user_id: user.id,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      rep.status(200).send(result);
+    },
+  });
+
+  /**
+   * get leads
+   */
+  app.get(
+    "/angles",
+    {
+      config: {
+        auth: {
+          strategies: "jwt",
+          permissions: {
+            roles: ["admin"],
+          },
+          opts: {
+            jwt: {
+              aud: "auth",
+            },
+          },
+        },
+      },
+
+      schema: {
+        querystring: getLeadAnglesQuerySchema,
+        response: {
+          200: getLeadAnglesRespSchema,
+          400: badReqErrorSchema,
+        },
+      },
+    },
+
+    async (req, rep) => {
+      const query = paginationQueryTransform(req.query as GetLeadAnglesQuery);
+      const search = query.search ? `%${query.search}` : undefined;
+      const sqlWhere = and(
+        eq(leadAngleTable.user_id, req.userId!),
+        query.score ? gte(leadAngleTable.score, query.score) : undefined,
+        search ? ilike(leadAngleTable.name, search) : undefined,
+      );
+
+      const [items, [{ total }]] = await Promise.all([
+        db
+          .select()
+          .from(leadAngleTable)
+          .where(sqlWhere)
+          .orderBy(desc(leadAngleTable.score), desc(leadAngleTable.updated_at))
+          .limit(query.limit)
+          .offset(query.offset)
+          .then((items) => JSON.parse(JSON.stringify(items))),
+        db.select({ total: count() }).from(leadAngleTable).where(sqlWhere),
       ]);
 
       rep.status(200).send({
