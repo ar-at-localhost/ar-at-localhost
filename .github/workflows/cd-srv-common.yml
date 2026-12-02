@@ -40,6 +40,11 @@ jobs:
           SECRETSPEC_PROFILE: ${{ inputs.profile }}
         shell: devenv shell --profile cloud -- bash -e {0}
         run: |
+          gcloud storage rsync -r --delete-unmatched-destination-objects \
+            --exclude='^(?!.*\.(html|md|txt)$).*' \
+            packages/lib-server/src/templates \
+            "gs://${GCP_PROJECT}-server/templates"
+
           services=$(
             pnpm turbo ls --output json |
               jq -c '[.packages.items[].name | select(test("srv-"))]'
