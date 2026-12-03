@@ -244,7 +244,7 @@ export const syncPortfolioSrv = mkClientSrv<File, [never, never, never]>({
 
 export const syncLeadAnglesSrv = mkClientSrv<File, [never, never, never]>({
   method: "POST",
-  endpoint: "/contact/leads/leads-sync-angles",
+  endpoint: "/contact/leads/angles/sync",
 });
 
 /*

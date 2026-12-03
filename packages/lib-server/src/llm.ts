@@ -11,7 +11,7 @@ import type { GenericSchema } from "valibot";
 import { llmConfigTable, type LLMConfigModel } from "./llm.db.ts";
 import type { DB } from "./pg.ts";
 import { createConfig, type LLMConfigSeed } from "./seeds/llm/configs/common.ts";
-import { getFile } from "./storage.ts";
+import { getFile, getUserFile } from "./storage.ts";
 
 /**
  * Copy template llm config for specific user
@@ -103,7 +103,7 @@ const resolveInput = async (input?: LLMInput, user?: number) => {
   let text = "";
 
   if (input.kind === "file") {
-    text = await getFile(`${user ? `users/${user}/` : ""}${input.ref}`)
+    text = await (user ? await getUserFile(input.ref, user, true) : getFile(input.ref))
       .download()
       .then((res) => res[0].toString("utf8"));
   } else {

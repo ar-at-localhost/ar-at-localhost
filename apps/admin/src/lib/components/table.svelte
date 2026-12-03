@@ -1,8 +1,9 @@
 <script lang="ts" module>
   export type ColDef = {
       title?: string,
-      render?: Snippet<[key: string, value: string]>
+      render?: Snippet<[key: string, value: string, def: ColDef]>
       class?: string
+      width?: number
   };
 
   export type ColDefs = Record<string, ColDef>;
@@ -78,7 +79,7 @@
               {#each Object.entries(defs) as col}
                 <TableCell class={col[1].class || ''}>
                   {#if col[1].render}
-                    {@render col[1].render(col[0], item[col[0]])}
+                    {@render col[1].render(col[0], item[col[0]], col[1])}
                   {:else}
                     {item[col[0]]}
                   {/if}

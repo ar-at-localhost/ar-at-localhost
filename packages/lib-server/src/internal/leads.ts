@@ -21,6 +21,15 @@ export const userParamSchema = object({
   user: pipe(string(), transform(Number), integer()),
 });
 
+export type SyncLeadAnglesParams = InferOutput<typeof userParamSchema>;
+export type SyncLeadAnglesArgs = [SyncPortfolioParams, never, never];
+
+export const syncLeadAnglesIntSrv = mkClientSrv<OkResp, SyncLeadAnglesArgs>({
+  baseURL: getEnv("PUBLIC_SRV_INT_URL"),
+  endpoint: "/internal/leads/angles/sync/:user",
+  method: "POST",
+});
+
 export type SyncPortfolioParams = InferOutput<typeof userParamSchema>;
 export type SyncPortfolioArgs = [SyncPortfolioParams, never, never];
 

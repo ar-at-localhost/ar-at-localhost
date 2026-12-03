@@ -28,6 +28,7 @@ import {
   leadAngleTable,
   leadTable,
   okSchema,
+  syncLeadAnglesIntSrv,
   syncPortfolioIntSrv,
   type TooManyRequestsAPIError,
   tooManyRequestsErrorSchema,
@@ -339,6 +340,41 @@ export const leadsRest: FastifyPluginAsync = async (app) => {
         .returning();
 
       rep.status(200).send(result);
+    },
+  });
+
+  /*
+   * Creates a new lead search angle
+   */
+  app.post("/angles/sync", {
+    config: {
+      auth: {
+        strategies: "jwt",
+        permissions: {
+          roles: ["admin"],
+        },
+        opts: {
+          jwt: {
+            aud: "auth",
+          },
+        },
+      },
+    },
+
+    schema: {
+      response: {
+        200: okSchema,
+        400: badReqErrorSchema,
+        429: tooManyRequestsErrorSchema,
+      },
+    },
+
+    handler: async (req, rep) => {
+      await syncLeadAnglesIntSrv({ params: { user: req.userId || 0 } });
+
+      rep.status(200).send({
+        message: "Angles has been synced successfully!",
+      });
     },
   });
 

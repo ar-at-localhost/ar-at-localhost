@@ -5,7 +5,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { Briefcase, BriefcasePlus, CircleCheck, LoaderCircle, Menu, Search, SearchIcon } from '@lucide/svelte';
-  import { findLeadsMutationSv, getAnglesQuerySv } from "lib/svelte";
+  import { findLeadsMutationSv, getAnglesQuerySv, syncLeadAnglesMutationSv } from "lib/svelte";
   import { Button } from "ui/svelte/button/index";
   import { Popover, PopoverContent, PopoverTrigger } from "ui/svelte/popover/index";
   import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from 'ui/svelte/dropdown-menu/index';
@@ -16,11 +16,14 @@
   import { format } from 'date-fns';
   import { findLeadsBodySchema, type FindLeadsBody } from 'lib';
   import { Select, SelectContent, SelectItem, SelectTrigger } from 'ui/svelte/select/index';
+  import { setContext } from 'svelte';
 
   const { children } = $props();
   type Sheet = 'sync-portfolio' | 'jd-to-lead' | 'find-leads';
+  let reload = $state(0);
   let sheet = $state<Sheet>()
-  const newLead = $derived(page.route.id == '/(app)/connects/leads/new');
+  const leadsPage = $derived(page.route.id == '/(app)/connects/leads');
+  const anglesPage = $derived(page.route.id == '/(app)/connects/leads/angles');
 
   const sheetTitle: Record<Sheet, string> = {
     'find-leads': 'Leads Finder',
@@ -67,13 +70,36 @@
       }, 5000)
     });
   }
+
+  const sync = syncLeadAnglesMutationSv({
+    srvArgs: mkOpts({
+      baseURL: PUBLIC_SRV_CONTACT_URL
+    })
+  });
+
+  const syncAngles = () => {
+    sync.mutateAsync({}).then(() => reload = reload + 1);
+  }
+
+  setContext('leads/reload', {
+    get key() {
+      return reload;
+    }
+  });
 </script>
 
 <div class="w-full h-full">
   {@render children()}
 
-  {#if !newLead}
-    <div class="absolute top-1 right-2 flex flex-row gap-1">
+  <div class="absolute top-1 right-2 flex flex-row gap-1">
+    {#if anglesPage}
+      <Button variant="ghost" onclick={syncAngles} disabled={sync.isPending}>
+        {#if sync.isPending}
+          <LoaderCircle data-icon="inline-start" class="animate-spin" />
+        {/if}
+        Sync now
+      </Button>
+    {:else if leadsPage}
       <Popover>
         <PopoverTrigger>
           <Button variant="ghost" disabled={!!find.data}>
@@ -189,6 +215,6 @@
         <LlmConfig id={sheet} open={true} title={title} onClose={() => sheet = undefined}>
         </LlmConfig>
       {/if}
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>
